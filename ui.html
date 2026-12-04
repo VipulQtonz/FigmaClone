@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html>
+
+<body
+    style="font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; padding: 14px; background: #0f172a; color: #f8fafc; font-size: 12px; margin: 0;">
+    <h3 style="margin: 0 0 10px; font-size: 14px; font-weight: 700;">AI Studio: Batch Copy &amp; Image Variation Remix
+    </h3>
+
+    <label style="color: #cbd5e1; display: block; margin-bottom: 3px;">Google AI Studio API Key (optional — overrides
+        code.js):</label>
+    <input id="apiKey" type="password" placeholder="Optional: leave blank to use DEFAULT_API_KEY in code.js"
+        style="width: 100%; box-sizing: border-box; padding: 7px; margin-bottom: 8px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff;" />
+
+    <label style="color: #cbd5e1; display: block; margin-bottom: 3px;">App Name &amp; Brand Direction:</label>
+    <input id="brandPrompt" type="text" value="CastPulse: Smart TV & Wireless Mirroring — crisp, modern, energetic"
+        style="width: 100%; box-sizing: border-box; padding: 7px; margin-bottom: 8px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff;" />
+
+    <label style="color: #cbd5e1; display: block; margin-bottom: 3px;">AI Image Variation Style (same subject, new
+        look):</label>
+    <input id="imageStylePrompt" type="text"
+        value="Keep the same core subject and composition, but generate a fresh, distinct high-quality variation with clean modern lighting and subtle teal accents. No text overlays or watermarks."
+        style="width: 100%; box-sizing: border-box; padding: 7px; margin-bottom: 8px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff;" />
+
+    <label style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px; color: #cbd5e1; cursor: pointer;">
+        <input id="enableImages" type="checkbox" />
+        <span>Generate &amp; Replace Images with AI (unchecked = change text only)</span>
+    </label>
+
+    <div id="screenNumbersWrap" style="display: none; margin-bottom: 8px;">
+        <label style="color: #cbd5e1; display: block; margin-bottom: 3px;">Screen Number(s) for Images (leave blank for
+            all):</label>
+        <input id="screenNumbers" type="text" placeholder="e.g. 8 or 1, 3, 5-7 (blank = all screens)"
+            style="width: 100%; box-sizing: border-box; padding: 7px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff;" />
+    </div>
+
+    <label style="color: #cbd5e1; display: block; margin-bottom: 3px;">Google / Figma Font (applies to whole design):</label>
+    <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+        <input id="fontSearch" type="text" placeholder="Search font..."
+            style="width: 38%; box-sizing: border-box; padding: 6px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff;" />
+        <select id="fontFamily"
+            style="width: 62%; box-sizing: border-box; padding: 6px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff;">
+            <option value="">Keep Original Fonts (No Change)</option>
+        </select>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+        <div>
+            <label style="color: #cbd5e1; display: block; margin-bottom: 3px;">Image Model:</label>
+            <select id="imageModel"
+                style="width: 100%; box-sizing: border-box; padding: 6px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff;">
+                <option value="gemini-2.5-flash-image">gemini-2.5-flash-image</option>
+                <option value="gemini-3.1-flash-image">gemini-3.1-flash-image</option>
+                <option value="gemini-3.1-flash-lite-image">gemini-3.1-flash-lite-image</option>
+                <option value="gemini-3.1-flash-image-preview">gemini-3.1-flash-image-preview</option>
+            </select>
+        </div>
+        <div>
+            <label style="color: #cbd5e1; display: block; margin-bottom: 3px;">Text Model:</label>
+            <select id="textModel"
+                style="width: 100%; box-sizing: border-box; padding: 6px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff;">
+                <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                <option value="gemini-flash-latest">gemini-flash-latest</option>
+                <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+            </select>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+        <div>
+            <label style="color: #cbd5e1; display: block; margin-bottom: 3px;">Text Batch:</label>
+            <input id="textBatchSize" type="number" min="5" max="60" value="25"
+                style="width: 100%; box-sizing: border-box; padding: 6px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff;" />
+        </div>
+        <div>
+            <label style="color: #cbd5e1; display: block; margin-bottom: 3px;">Image Batch:</label>
+            <input id="imageBatchSize" type="number" min="1" max="6" value="2"
+                style="width: 100%; box-sizing: border-box; padding: 6px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff;" />
+        </div>
+        <div>
+            <label style="color: #cbd5e1; display: block; margin-bottom: 3px;">Delay (ms):</label>
+            <input id="batchDelayMs" type="number" min="0" max="10000" step="200" value="1200"
+                style="width: 100%; box-sizing: border-box; padding: 6px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff;" />
+        </div>
+    </div>
+
+    <div style="display: flex; gap: 8px; margin-bottom: 6px;">
+        <button id="runBtn"
+            style="flex: 1; padding: 9px; border: none; border-radius: 8px; background: #0d9488; color: #fff; font-weight: 700; cursor: pointer;">
+            ✨ Start Batch AI Remix
+        </button>
+        <button id="stopBtn" disabled
+            style="padding: 9px 12px; border: 1px solid #475569; border-radius: 8px; background: #1e293b; color: #cbd5e1; font-weight: 600; cursor: not-allowed;">
+            Stop
+        </button>
+    </div>
+
+    <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+        <button id="applyNowBtn" disabled
+            style="flex: 1; padding: 8px; border: 1px solid #475569; border-radius: 8px; background: #1e293b; color: #94a3b8; font-weight: 700; cursor: not-allowed;">
+            ✅ Apply Current Changes
+        </button>
+        <button id="closeBtn"
+            style="padding: 8px 14px; border: 1px solid #475569; border-radius: 8px; background: #1e293b; color: #cbd5e1; font-weight: 600; cursor: pointer;">
+            Close
+        </button>
+    </div>
+
+    <div style="background: #1e293b; border-radius: 6px; height: 8px; overflow: hidden; margin-bottom: 8px;">
+        <div id="progressBar" style="width: 0%; height: 100%; background: #14b8a6; transition: width 0.25s ease;"></div>
+    </div>
+
+    <div id="status" style="color: #e2e8f0; font-weight: 600; margin-bottom: 6px; line-height: 1.35;">
+        Ready. Enter your Google AI Studio key and click Start Batch AI Remix.
+    </div>
+
+    <div id="logBox"
+        style="height: 135px; overflow-y: auto; background: #020617; border: 1px solid #1e293b; border-radius: 6px; padding: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #94a3b8; line-height: 1.45;">
+    </div>
+
+    <script>
+        const statusEl = document.getElementById("status");
+        const logBox = document.getElementById("logBox");
+        const progressBar = document.getElementById("progressBar");
+        const runBtn = document.getElementById("runBtn");
+        const stopBtn = document.getElementById("stopBtn");
+        const applyNowBtn = document.getElementById("applyNowBtn");
+        const closeBtn = document.getElementById("closeBtn");
+        const enableImagesEl = document.getElementById("enableImages");
+        const screenNumbersWrap = document.getElementById("screenNumbersWrap");
+        const fontSearchEl = document.getElementById("fontSearch");
+        const fontFamilyEl = document.getElementById("fontFamily");
+
+        let fontCatalog = { popularGoogleFonts: [], otherFamilies: [] };
+
+        function renderFontPickerOptions(filterQuery = "") {
+            const prevSelected = fontFamilyEl.value;
+            const q = String(filterQuery || "").trim().toLowerCase();
+            fontFamilyEl.innerHTML = "";
+
+            const keepOpt = document.createElement("option");
+            keepOpt.value = "";
+            keepOpt.textContent = "Keep Original Fonts (No Change)";
+            fontFamilyEl.appendChild(keepOpt);
+
+            const popList = (fontCatalog.popularGoogleFonts || []).filter(f => !q || f.toLowerCase().includes(q));
+            if (popList.length > 0) {
+                const popGroup = document.createElement("optgroup");
+                popGroup.label = "Free Google Fonts (Popular)";
+                for (const fam of popList) {
+                    const opt = document.createElement("option");
+                    opt.value = fam;
+                    opt.textContent = fam;
+                    popGroup.appendChild(opt);
+                }
+                fontFamilyEl.appendChild(popGroup);
+            }
+
+            const otherList = (fontCatalog.otherFamilies || []).filter(f => !q || f.toLowerCase().includes(q));
+            const maxOther = q ? 200 : 120;
+            if (otherList.length > 0) {
+                const otherGroup = document.createElement("optgroup");
+                otherGroup.label = q
+                    ? `All Available Fonts (${otherList.length} matches)`
+                    : `All Available Figma Fonts (first ${Math.min(maxOther, otherList.length)} of ${otherList.length} — search to filter)`;
+                for (const fam of otherList.slice(0, maxOther)) {
+                    const opt = document.createElement("option");
+                    opt.value = fam;
+                    opt.textContent = fam;
+                    otherGroup.appendChild(opt);
+                }
+                fontFamilyEl.appendChild(otherGroup);
+            }
+
+            if (prevSelected) {
+                const stillPresent = Array.from(fontFamilyEl.options).some(o => o.value === prevSelected);
+                if (stillPresent) {
+                    fontFamilyEl.value = prevSelected;
+                } else {
+                    const customOpt = document.createElement("option");
+                    customOpt.value = prevSelected;
+                    customOpt.textContent = prevSelected + " (selected)";
+                    fontFamilyEl.insertBefore(customOpt, fontFamilyEl.options[1] || null);
+                    fontFamilyEl.value = prevSelected;
+                }
+            } else if (q && (popList.length > 0 || otherList.length > 0)) {
+                fontFamilyEl.value = popList[0] || otherList[0];
+            }
+        }
+
+        fontSearchEl.oninput = () => renderFontPickerOptions(fontSearchEl.value);
+
+        function syncImageModeUi() {
+            screenNumbersWrap.style.display = enableImagesEl.checked ? "block" : "none";
+        }
+        enableImagesEl.onchange = syncImageModeUi;
+        syncImageModeUi();
+
+        const IMAGE_MODEL_FALLBACKS = [
+            "gemini-2.5-flash-image",
+            "gemini-3.1-flash-image",
+            "gemini-3.1-flash-lite-image",
+            "gemini-3.1-flash-image-preview",
+            "gemini-nano-banana-2.1"
+        ];
+        const TEXT_MODEL_FALLBACKS = [
+            "gemini-3.8-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-flash-latest",
+            "gemini-2.5-flash"
+        ];
+
+        let discoveredModels = null;
+        let activeTextModel = null;
+        let activeImageModel = null;
+
+        let baseApiKeyFromCode = "";
+        let stopRequested = false;
+        let isRunning = false;
+        let hasClonedTarget = false;
+        let nextReqId = 1;
+        const pendingRequests = new Map();
+        let pendingTextPairs = [];
+        let pendingImageResults = [];
+        let totalAppliedTexts = 0;
+        let totalAppliedImages = 0;
+
+        function appendLog(msg, color) {
+            const line = document.createElement("div");
+            if (color) line.style.color = color;
+            const ts = new Date().toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+            line.textContent = `[${ts}] ${msg}`;
+            logBox.appendChild(line);
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        function setProgress(pct) {
+            const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+            progressBar.style.width = clamped + "%";
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function chunkArray(arr, size) {
+            const chunks = [];
+            for (let i = 0; i < arr.length; i += size) {
+                chunks.push(arr.slice(i, i + size));
+            }
+            return chunks;
+        }
+
+        function uint8ArrayToBase64(bytes) {
+            const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+            let binary = "";
+            const chunkSize = 0x8000;
+            for (let i = 0; i < arr.length; i += chunkSize) {
+                const slice = arr.subarray(i, i + chunkSize);
+                binary += String.fromCharCode.apply(null, slice);
+            }
+            return btoa(binary);
+        }
+
+        function base64ToUint8Array(base64) {
+            const binary = atob(base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return bytes;
+        }
+
+        function pickAspectRatio(width, height) {
+            if (!width || !height) return "4:3";
+            const ratio = width / height;
+            const supported = [
+                { label: "1:1", val: 1 },
+                { label: "4:3", val: 4 / 3 },
+                { label: "3:4", val: 3 / 4 },
+                { label: "16:9", val: 16 / 9 },
+                { label: "9:16", val: 9 / 16 },
+                { label: "3:2", val: 3 / 2 },
+                { label: "2:3", val: 2 / 3 }
+            ];
+            let best = supported[0];
+            let bestDiff = Infinity;
+            for (const s of supported) {
+                const diff = Math.abs(ratio - s.val);
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    best = s;
+                }
+            }
+            return best.label;
+        }
+
+        function postAndWait(pluginMessage, expectedType) {
+            return new Promise((resolve, reject) => {
+                const reqId = nextReqId++;
+                pendingRequests.set(reqId, { expectedType, resolve, reject });
+                parent.postMessage({ pluginMessage: Object.assign({}, pluginMessage, { reqId }) }, "*");
+            });
+        }
+
+        window.onmessage = (event) => {
+            const msg = event.data && event.data.pluginMessage;
+            if (!msg) return;
+            if (msg.type === "INIT_CONFIG") {
+                baseApiKeyFromCode = typeof msg.defaultApiKey === "string" ? msg.defaultApiKey.trim() : "";
+                if (msg.fonts) {
+                    fontCatalog = msg.fonts;
+                    renderFontPickerOptions(fontSearchEl.value);
+                }
+                if (!isRunning) {
+                    statusEl.textContent = baseApiKeyFromCode
+                        ? "Ready. Using base API key from code.js (or enter one above to override)."
+                        : "Ready. Set DEFAULT_API_KEY in code.js or paste a key above.";
+                }
+                return;
+            }
+            if (msg.type === "PLUGIN_ERROR") {
+                if (msg.reqId && pendingRequests.has(msg.reqId)) {
+                    const { reject } = pendingRequests.get(msg.reqId);
+                    pendingRequests.delete(msg.reqId);
+                    reject(new Error(msg.message || "Plugin error"));
+                } else if (pendingRequests.size > 0) {
+                    const firstKey = pendingRequests.keys().next().value;
+                    const { reject } = pendingRequests.get(firstKey);
+                    pendingRequests.delete(firstKey);
+                    reject(new Error(msg.message || "Plugin error"));
+                } else {
+                    appendLog("Plugin error: " + msg.message, "#f87171");
+                }
+                return;
+            }
+            if (msg.reqId && pendingRequests.has(msg.reqId)) {
+                const waiter = pendingRequests.get(msg.reqId);
+                if (msg.type === waiter.expectedType) {
+                    pendingRequests.delete(msg.reqId);
+                    waiter.resolve(msg);
+                }
+            }
+        };
+
+        function shouldFallbackModel(resp) {
+            if (!resp) return false;
+            if (resp.status === 404 || resp.status === 429 || resp.status === 503 || resp.status === 504 || resp.status === 0) return true;
+            return /not found|not supported|overloaded|unavailable|high demand|quota|rate|timeout|aborted|network/i.test(resp.error || "");
+        }
+
+        async function fetchJsonWithRetry(url, fetchOptions, { maxRetries = 2, timeoutMs = 25000, fastFallbackOn503 = false } = {}) {
+            let attempt = 0;
+            while (true) {
+                const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+                const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+                let res = null;
+                try {
+                    const opts = controller ? Object.assign({}, fetchOptions, { signal: controller.signal }) : fetchOptions;
+                    res = await fetch(url, opts);
+                } catch (netErr) {
+                    if (timer) clearTimeout(timer);
+                    const isTimeout = netErr && netErr.name === "AbortError";
+                    return {
+                        ok: false,
+                        status: isTimeout ? 504 : 0,
+                        error: isTimeout ? `Request timed out after ${Math.round(timeoutMs / 1000)}s` : (netErr?.message || "Network error"),
+                        data: {}
+                    };
+                }
+                if (timer) clearTimeout(timer);
+
+                let data = null;
+                try {
+                    data = await res.json();
+                } catch (_e) {
+                    data = {};
+                }
+                if (res.ok) {
+                    return { ok: true, status: res.status, data };
+                }
+                const errMsg = data?.error?.message || `HTTP ${res.status}`;
+                if (res.status === 503 && fastFallbackOn503) {
+                    return { ok: false, status: res.status, error: errMsg, data };
+                }
+                if ((res.status === 429 || res.status === 503) && attempt < maxRetries) {
+                    const waitMs = 1500 * Math.pow(2, attempt);
+                    attempt++;
+                    const label = res.status === 503 ? "Server busy (503)" : "Rate limited (429)";
+                    appendLog(`${label}. Retrying in ${waitMs / 1000}s...`, "#fbbf24");
+                    await sleep(waitMs);
+                    continue;
+                }
+                return { ok: false, status: res.status, error: errMsg, data };
+            }
+        }
+
+        function parseJsonSafe(rawText) {
+            const cleaned = String(rawText || "{}")
+                .replace(/^```(?:json)?\s*/i, "")
+                .replace(/\s*```$/i, "")
+                .trim();
+            return JSON.parse(cleaned);
+        }
+
+        async function discoverLiveModels(apiKey) {
+            try {
+                const resp = await fetchJsonWithRetry(
+                    `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+                    { method: "GET" },
+                    { maxRetries: 0, timeoutMs: 8000 }
+                );
+                if (!resp.ok || !Array.isArray(resp.data?.models)) return null;
+                const live = new Set(
+                    resp.data.models
+                        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+                        .map(m => String(m.name || "").replace(/^models\//, ""))
+                        .filter(Boolean)
+                );
+                return live;
+            } catch (_e) {
+                return null;
+            }
+        }
+
+        function buildModelOrder(preferred, staticList, kind) {
+            const combined = [preferred, ...staticList];
+            if (discoveredModels && discoveredModels.size > 0) {
+                for (const m of discoveredModels) {
+                    if (/tts|audio|live|robotics|computer-use|embedding/i.test(m)) continue;
+                    const isImage = /image|banana/i.test(m);
+                    if (kind === "image" && isImage) combined.push(m);
+                    if (kind === "text" && !isImage && /flash/i.test(m)) combined.push(m);
+                }
+            }
+            const unique = [...new Set(combined.filter(Boolean))];
+            if (!discoveredModels || discoveredModels.size === 0) return unique;
+            const available = unique.filter(m => discoveredModels.has(m));
+            return available.length > 0 ? available : unique;
+        }
+
+        async function rewriteTextBatch(apiKey, brandPrompt, texts, preferredModel) {
+            const startModel = activeTextModel || preferredModel;
+            const modelsToTry = buildModelOrder(startModel, TEXT_MODEL_FALLBACKS, "text");
+            const indexedInput = texts.map((text, id) => ({ id, text }));
+            const textPrompt = `You are a senior mobile UI/UX copywriter.
+Brand direction: "${brandPrompt}".
+
+Task: Rewrite EVERY UI text item below (including onboarding headlines, feature descriptions, cards, dialogs, and labels) so it uses fresh, crisp, modern copy tailored to the brand direction, keeping similar character/word lengths.
+CRITICAL RULES:
+1. You MUST rephrase EVERY item with noticeably different wording (do NOT copy the original text unchanged unless it is a pure technical acronym like "HDMI", "DLNA", "Wi-Fi", or "4K").
+2. DO NOT change navigation buttons or system labels if any appear ("Next", "Previous", "Continue", "OK", "Start", "Get Started", "Back", "Skip", "Cancel", "No Thanks", "Yes, Exit", "Try Again", "9:41", or language names).
+3. Preserve line breaks (\\n) at natural split points if the input has line breaks.
+4. Return a JSON object with an "items" array containing every id and its rewritten "new" text.
+
+Input items: ${JSON.stringify(indexedInput)}
+
+Return ONLY valid JSON:
+{
+  "items": [
+    { "id": 0, "new": "rewritten string" }
+  ]
+}`;
+
+            let lastError = "Unknown text API error";
+            for (let idx = 0; idx < modelsToTry.length; idx++) {
+                const model = modelsToTry[idx];
+                const hasFallback = idx < modelsToTry.length - 1;
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+                let resp = await fetchJsonWithRetry(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: textPrompt }] }],
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                }, { maxRetries: 2, timeoutMs: 25000, fastFallbackOn503: hasFallback });
+
+                if (!resp.ok && resp.status === 400) {
+                    resp = await fetchJsonWithRetry(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: textPrompt }] }]
+                        })
+                    }, { maxRetries: 2, timeoutMs: 25000, fastFallbackOn503: hasFallback });
+                }
+
+                if (resp.ok) {
+                    activeTextModel = model;
+                    const rawJson = resp.data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+                    const parsed = parseJsonSafe(rawJson);
+                    if (Array.isArray(parsed.items)) {
+                        const pairs = [];
+                        for (const item of parsed.items) {
+                            if (item && typeof item.id === "number" && typeof item.new === "string" && texts[item.id] !== undefined) {
+                                pairs.push({ old: texts[item.id], new: item.new });
+                            }
+                        }
+                        return pairs;
+                    }
+                    return Array.isArray(parsed.pairs) ? parsed.pairs : [];
+                }
+
+                lastError = `${model}: ${resp.error}`;
+                if (/API key|permission|unauthenticated/i.test(resp.error || "") || (!shouldFallbackModel(resp) && resp.status !== 400)) {
+                    throw new Error(lastError);
+                }
+                if (idx < modelsToTry.length - 1) {
+                    appendLog(`${model} unavailable (${resp.status}). Switching to fallback ${modelsToTry[idx + 1]}...`, "#fbbf24");
+                }
+            }
+            throw new Error(lastError);
+        }
+
+        function extractImageBytesFromResponse(data) {
+            const parts = data?.candidates?.[0]?.content?.parts || [];
+            for (const part of parts) {
+                const inline = part.inlineData || part.inline_data;
+                if (inline && inline.data) {
+                    return base64ToUint8Array(inline.data);
+                }
+            }
+            return null;
+        }
+
+        async function generateAiVariationImage(apiKey, brandPrompt, stylePrompt, slotItem, preferredModel) {
+            const startModel = activeImageModel || preferredModel;
+            const modelsToTry = buildModelOrder(startModel, IMAGE_MODEL_FALLBACKS, "image");
+            const aspectRatio = pickAspectRatio(slotItem.width, slotItem.height);
+
+            const contextLines = [
+                `Create a new AI-generated image variation based on the attached reference image for a mobile app screen.`,
+                `Brand direction: ${brandPrompt}.`,
+                `Visual instruction: ${stylePrompt}`,
+                `Keep the same general subject, purpose, and framing as the reference image, but make it a noticeably fresh, distinct image (new scene details, lighting, angle, or illustration variation) rather than copying pixels verbatim.`,
+                slotItem.screenName ? `Screen name: ${slotItem.screenName}.` : "",
+                slotItem.name ? `Layer name: ${slotItem.name}.` : "",
+                slotItem.contextText ? `Nearby screen copy: ${slotItem.contextText}.` : "",
+                `Target container size: ${slotItem.width}x${slotItem.height} (aspect ${aspectRatio}). Output ONLY clean visual artwork/photo with no overlaid UI text.`
+            ].filter(Boolean).join("\n");
+
+            const parts = [{ text: contextLines }];
+            if (slotItem.bytes && slotItem.bytes.length > 0) {
+                parts.push({
+                    inlineData: {
+                        mimeType: "image/png",
+                        data: uint8ArrayToBase64(slotItem.bytes)
+                    }
+                });
+            }
+
+            let lastError = "Image generation failed";
+            for (let idx = 0; idx < modelsToTry.length; idx++) {
+                const model = modelsToTry[idx];
+                const hasFallback = idx < modelsToTry.length - 1;
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+                const bodyWithConfig = {
+                    contents: [{ role: "user", parts }],
+                    generationConfig: {
+                        responseModalities: ["TEXT", "IMAGE"],
+                        imageConfig: { aspectRatio }
+                    }
+                };
+
+                let resp = await fetchJsonWithRetry(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(bodyWithConfig)
+                }, { maxRetries: 2, timeoutMs: 45000, fastFallbackOn503: hasFallback });
+
+                // Some model variants reject imageConfig; retry once without imageConfig
+                if (!resp.ok && resp.status === 400) {
+                    resp = await fetchJsonWithRetry(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            contents: [{ role: "user", parts }],
+                            generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+                        })
+                    }, { maxRetries: 2, timeoutMs: 45000, fastFallbackOn503: hasFallback });
+                }
+
+                if (resp.ok) {
+                    const bytes = extractImageBytesFromResponse(resp.data);
+                    if (bytes) {
+                        activeImageModel = model;
+                        return { bytes, modelUsed: model };
+                    }
+                    lastError = `${model} returned no image data`;
+                    continue;
+                }
+
+                lastError = `${model}: ${resp.error}`;
+                if (/API key|permission|unauthenticated/i.test(resp.error || "") || (!shouldFallbackModel(resp) && resp.status !== 400)) {
+                    throw new Error(lastError);
+                }
+                if (idx < modelsToTry.length - 1) {
+                    appendLog(`${model} unavailable (${resp.status}). Switching to fallback ${modelsToTry[idx + 1]}...`, "#fbbf24");
+                }
+            }
+            throw new Error(lastError);
+        }
+
+        function updateApplyBtnState() {
+            const pendingCount = pendingTextPairs.length + pendingImageResults.filter(r => r.imageBuffer).length;
+            const canApply = hasClonedTarget && (pendingCount > 0 || totalAppliedTexts > 0 || totalAppliedImages > 0);
+            applyNowBtn.disabled = !canApply;
+            applyNowBtn.style.cursor = canApply ? "pointer" : "not-allowed";
+            if (pendingCount > 0) {
+                applyNowBtn.textContent = `✅ Apply Current Changes (${pendingCount} pending)`;
+                applyNowBtn.style.background = "#0369a1";
+                applyNowBtn.style.borderColor = "#38bdf8";
+                applyNowBtn.style.color = "#fff";
+            } else if (canApply) {
+                applyNowBtn.textContent = `✅ Apply Current Changes`;
+                applyNowBtn.style.background = "#1e293b";
+                applyNowBtn.style.borderColor = "#0d9488";
+                applyNowBtn.style.color = "#5eead4";
+            } else {
+                applyNowBtn.textContent = `✅ Apply Current Changes`;
+                applyNowBtn.style.background = "#1e293b";
+                applyNowBtn.style.borderColor = "#475569";
+                applyNowBtn.style.color = "#94a3b8";
+            }
+        }
+
+        async function flushPendingChanges(batchMeta = {}, notifyFigma = false) {
+            const pairsToApply = pendingTextPairs.splice(0);
+            const imgsToApply = pendingImageResults.splice(0);
+            updateApplyBtnState();
+
+            let appliedTextsNow = 0;
+            let failedTextsNow = 0;
+            let appliedImgsNow = 0;
+
+            if (pairsToApply.length > 0) {
+                const ack = await postAndWait({
+                    type: "APPLY_TEXT_BATCH",
+                    pairs: pairsToApply,
+                    batchIndex: batchMeta.textBatchIndex ?? 0,
+                    totalBatches: batchMeta.textTotalBatches ?? 1
+                }, "TEXT_BATCH_APPLIED");
+                appliedTextsNow = ack.updatedInBatch || 0;
+                failedTextsNow = ack.failedInBatch || 0;
+                totalAppliedTexts = ack.totalUpdated || totalAppliedTexts;
+            }
+
+            if (imgsToApply.length > 0) {
+                const imgAck = await postAndWait({
+                    type: "APPLY_IMAGE_BATCH",
+                    results: imgsToApply,
+                    batchIndex: batchMeta.imageBatchIndex ?? 0,
+                    totalBatches: batchMeta.imageTotalBatches ?? 1
+                }, "IMAGE_BATCH_APPLIED");
+                appliedImgsNow = imgAck.replacedInBatch || 0;
+                totalAppliedImages = imgAck.totalReplaced || totalAppliedImages;
+            }
+
+            updateApplyBtnState();
+            if (notifyFigma) {
+                parent.postMessage({ pluginMessage: { type: "FINISH_RUN", appliedNow: true } }, "*");
+            }
+            return { appliedTextsNow, failedTextsNow, appliedImgsNow };
+        }
+
+        function setRunningState(running) {
+            isRunning = running;
+            runBtn.disabled = running;
+            runBtn.style.opacity = running ? "0.6" : "1";
+            stopBtn.disabled = !running;
+            stopBtn.style.cursor = running ? "pointer" : "not-allowed";
+            stopBtn.style.color = running ? "#fca5a5" : "#cbd5e1";
+            stopBtn.style.borderColor = running ? "#ef4444" : "#475569";
+            updateApplyBtnState();
+        }
+
+        applyNowBtn.onclick = async () => {
+            if (!hasClonedTarget) return;
+            applyNowBtn.disabled = true;
+            try {
+                const hadPending = pendingTextPairs.length + pendingImageResults.filter(r => r.imageBuffer).length;
+                const { appliedTextsNow, appliedImgsNow } = await flushPendingChanges({}, true);
+                if (hadPending > 0) {
+                    appendLog(`Applied pending changes to Figma: +${appliedTextsNow} texts, +${appliedImgsNow} images (total: ${totalAppliedTexts} texts, ${totalAppliedImages} images).`, "#38bdf8");
+                    statusEl.textContent = `Applied current changes (+${appliedTextsNow} texts, +${appliedImgsNow} images).`;
+                } else {
+                    appendLog(`Focused Figma on updated screens (${totalAppliedTexts} texts, ${totalAppliedImages} images applied).`, "#38bdf8");
+                    statusEl.textContent = `All generated changes (${totalAppliedTexts} texts, ${totalAppliedImages} images) are applied.`;
+                }
+            } catch (err) {
+                appendLog("Apply failed: " + (err?.message || err), "#f87171");
+            } finally {
+                updateApplyBtnState();
+            }
+        };
+
+        stopBtn.onclick = () => {
+            if (!isRunning) return;
+            stopRequested = true;
+            stopBtn.disabled = true;
+            statusEl.textContent = "Stopping cleanly and applying generated items...";
+            appendLog("Stop requested. Applying generated items and stopping...", "#fbbf24");
+        };
+
+        closeBtn.onclick = () => {
+            parent.postMessage({ pluginMessage: { type: "CLOSE_PLUGIN" } }, "*");
+        };
+
+        parent.postMessage({ pluginMessage: { type: "GET_CONFIG" } }, "*");
+
+        runBtn.onclick = async () => {
+            const uiApiKey = document.getElementById("apiKey").value.trim();
+            const apiKey = uiApiKey || baseApiKeyFromCode;
+            if (!apiKey) {
+                statusEl.textContent = "Please set DEFAULT_API_KEY in code.js or paste an API Key above.";
+                return;
+            }
+
+            const brandPrompt = document.getElementById("brandPrompt").value.trim();
+            const imageStylePrompt = document.getElementById("imageStylePrompt").value.trim();
+            const fontFamily = fontFamilyEl.value.trim();
+            const includeImages = enableImagesEl.checked;
+            const includeTexts = !includeImages;
+            const screenNumbers = includeImages ? document.getElementById("screenNumbers").value.trim() : "";
+            const textModel = document.getElementById("textModel").value;
+            const imageModel = document.getElementById("imageModel").value;
+            const textBatchSize = Math.max(5, Math.min(60, parseInt(document.getElementById("textBatchSize").value, 10) || 25));
+            const imageBatchSize = Math.max(1, Math.min(6, parseInt(document.getElementById("imageBatchSize").value, 10) || 2));
+            const batchDelayMs = Math.max(0, Math.min(10000, parseInt(document.getElementById("batchDelayMs").value, 10) || 1200));
+
+            discoveredModels = null;
+            activeTextModel = null;
+            activeImageModel = null;
+            stopRequested = false;
+            hasClonedTarget = false;
+            pendingTextPairs = [];
+            pendingImageResults = [];
+            totalAppliedTexts = 0;
+            totalAppliedImages = 0;
+            logBox.innerHTML = "";
+            setProgress(2);
+            setRunningState(true);
+            appendLog(uiApiKey ? "Using API key from UI override." : "Using base API key from code.js.", "#94a3b8");
+
+            try {
+                statusEl.textContent = "Phase 1/3: Cloning UI page & applying theme/fonts...";
+                appendLog("Cloning source page and collecting target slots...");
+                const plan = await postAndWait({ type: "START_CLONE", brandPrompt, screenNumbers, includeTexts, includeImages, fontFamily }, "BATCH_PLAN");
+                hasClonedTarget = true;
+                updateApplyBtnState();
+
+                if (fontFamily) {
+                    appendLog(
+                        `Applied font "${fontFamily}" to ${plan.fontsUpdated || 0} text layers across whole design` +
+                        (plan.fontsFailed > 0 ? ` (${plan.fontsFailed} failed)` : "") + ".",
+                        "#34d399"
+                    );
+                }
+
+                const allTexts = includeTexts && Array.isArray(plan.texts) ? plan.texts : [];
+                const allSlots = includeImages && Array.isArray(plan.slots) ? plan.slots : [];
+                const textBatches = includeTexts ? chunkArray(allTexts, textBatchSize) : [];
+                const imageBatches = includeImages ? chunkArray(allSlots, imageBatchSize) : [];
+
+                if (plan.screenFilterApplied) {
+                    if (Array.isArray(plan.matchedScreens) && plan.matchedScreens.length > 0) {
+                        appendLog(`Screen filter "${screenNumbers}" matched: ${plan.matchedScreens.join(", ")}`, "#38bdf8");
+                    } else {
+                        appendLog(`Warning: Screen filter "${screenNumbers}" matched 0 screens (found ${plan.totalScreens || 0} screens).`, "#fbbf24");
+                    }
+                }
+
+                discoveredModels = await discoverLiveModels(apiKey);
+                if (discoveredModels && discoveredModels.size > 0) {
+                    appendLog(`Verified ${discoveredModels.size} live Gemini models on your API key.`, "#38bdf8");
+                }
+
+                const totalSteps = Math.max(1, textBatches.length + imageBatches.length);
+                let completedSteps = 0;
+
+                if (includeImages) {
+                    appendLog(`Image mode active (texts kept unchanged). Found ${allSlots.length} image slots (${imageBatches.length} batches).`, "#38bdf8");
+                } else {
+                    appendLog(`Text-only mode active (images kept unchanged). Found ${allTexts.length} unique texts (${textBatches.length} batches).`, "#38bdf8");
+                }
+
+                // Phase 2: Batchwise Text Replacement
+                for (let i = 0; i < textBatches.length; i++) {
+                    if (stopRequested) break;
+                    const batch = textBatches[i];
+                    statusEl.textContent = `Phase 2/3: Text batch ${i + 1}/${textBatches.length} (${batch.length} strings)...`;
+
+                    const pairs = await rewriteTextBatch(apiKey, brandPrompt, batch, textModel);
+                    if (pairs.length > 0) {
+                        pendingTextPairs.push(...pairs);
+                        updateApplyBtnState();
+                    }
+                    const { appliedTextsNow, failedTextsNow } = await flushPendingChanges({ textBatchIndex: i, textTotalBatches: textBatches.length }, false);
+
+                    completedSteps++;
+                    setProgress(5 + (completedSteps / totalSteps) * 90);
+                    appendLog(
+                        `Text batch ${i + 1}/${textBatches.length}: updated ${appliedTextsNow} layers` +
+                        (failedTextsNow > 0 ? ` (${failedTextsNow} font/write failed)` : "") +
+                        ` (total ${totalAppliedTexts}).`,
+                        appliedTextsNow > 0 ? "#34d399" : "#fbbf24"
+                    );
+                }
+
+                // Phase 3: Batchwise AI Image Variation Generation & Replacement
+                for (let i = 0; i < imageBatches.length; i++) {
+                    if (stopRequested) break;
+                    const slotBatch = imageBatches[i];
+                    statusEl.textContent = `Phase 3/3: Exporting image batch ${i + 1}/${imageBatches.length}...`;
+
+                    const exported = await postAndWait({
+                        type: "REQUEST_IMAGE_BATCH",
+                        slotIds: slotBatch.map(s => s.id),
+                        batchIndex: i,
+                        totalBatches: imageBatches.length
+                    }, "IMAGE_BATCH_DATA");
+
+                    let succeededInBatch = 0;
+                    for (let j = 0; j < exported.items.length; j++) {
+                        if (stopRequested) break;
+                        const item = exported.items[j];
+                        statusEl.textContent = `Phase 3/3: Generating AI image ${j + 1}/${exported.items.length} (batch ${i + 1}/${imageBatches.length})...`;
+                        try {
+                            const gen = await generateAiVariationImage(apiKey, brandPrompt, imageStylePrompt, item, imageModel);
+                            pendingImageResults.push({ slotId: item.id, imageBuffer: gen.bytes });
+                            succeededInBatch++;
+                            updateApplyBtnState();
+                            appendLog(`  Slot "${item.name}" (${item.width}x${item.height}) generated via ${gen.modelUsed}.`, "#94a3b8");
+                        } catch (imgErr) {
+                            pendingImageResults.push({ slotId: item.id, imageBuffer: null, error: imgErr.message });
+                            appendLog(`  Slot "${item.name}" failed: ${imgErr.message}`, "#f87171");
+                        }
+                    }
+
+                    const { appliedImgsNow } = await flushPendingChanges({ imageBatchIndex: i, imageTotalBatches: imageBatches.length }, false);
+
+                    completedSteps++;
+                    setProgress(5 + (completedSteps / totalSteps) * 90);
+                    appendLog(
+                        `Image batch ${i + 1}/${imageBatches.length}: replaced ${appliedImgsNow}/${slotBatch.length} (total ${totalAppliedImages}, generated ${succeededInBatch}).`,
+                        appliedImgsNow > 0 ? "#34d399" : "#fbbf24"
+                    );
+
+                    if (!stopRequested && i < imageBatches.length - 1 && batchDelayMs > 0) {
+                        await sleep(batchDelayMs);
+                    }
+                }
+
+                // Flush any remaining generated changes if user clicked Stop mid-batch
+                await flushPendingChanges({}, false);
+
+                setProgress(100);
+                statusEl.textContent = stopRequested
+                    ? `Stopped early. ${totalAppliedTexts} texts & ${totalAppliedImages} images applied in Figma.`
+                    : "All batches completed!";
+                appendLog(stopRequested ? "Run stopped early by user." : "All text and AI image batches completed!", "#2dd4bf");
+                parent.postMessage({ pluginMessage: { type: "FINISH_RUN", stopped: stopRequested } }, "*");
+            } catch (err) {
+                statusEl.textContent = "Error: " + (err && err.message ? err.message : String(err));
+                appendLog("Aborted: " + statusEl.textContent, "#f87171");
+                const pendingCount = pendingTextPairs.length + pendingImageResults.filter(r => r.imageBuffer).length;
+                if (pendingCount > 0) {
+                    appendLog(`Tip: Click "Apply Current Changes (${pendingCount} pending)" to save items already generated.`, "#fbbf24");
+                }
+            } finally {
+                setRunningState(false);
+            }
+        };
+    </script>
+</body>
+
+</html>
